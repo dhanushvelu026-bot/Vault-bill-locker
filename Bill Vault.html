@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bill Vault</title>
+<meta name="claude:search" content="Bill Vault is a one-page website and working bill tracker. You add bills with an amount, due date and category, see what is overdue or due soon, and mark bills paid. It has a steel-and-brass vault door logo on a warm white background. Also known as a bill organizer, bill reminder app or expense due-date tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a vault door on the right of a left-aligned hero; below it a working ledger, then three plain steps. Warm white page, deep steel ink, brass used once per section. */
+:root{
+  --paper:#FBF7EF; --paper-2:#F3ECDF; --ink:#15282B; --steel:#2C4448; --brass:#B8862F; --brass-text:#7A5614; --line:#E3D9C6;
+  --ok:#2F7D5B; --warn:#A8651A; --bad:#B03F2D;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; --body:"Instrument Sans","Helvetica Neue",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.05;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="vault-mark" viewBox="0 0 64 64">
+      <rect x="2" y="2" width="60" height="60" rx="15" fill="#15282B"/>
+      <rect x="6" y="6" width="52" height="52" rx="11" fill="none" stroke="#2C4448" stroke-width="2"/>
+      <circle cx="32" cy="32" r="19" fill="#1D3438" stroke="#B8862F" stroke-width="3"/>
+      <g data-ticks="32,32,15.5,18,12" stroke="#E9D3A2" stroke-width="1.5" stroke-linecap="round"></g>
+      <circle cx="32" cy="32" r="8" fill="#B8862F"/>
+      <path d="M32 24v16M24 32h16" stroke="#15282B" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="2.5" fill="#15282B"/>
+      <circle cx="11" cy="11" r="1.8" fill="#B8862F"/><circle cx="53" cy="11" r="1.8" fill="#B8862F"/>
+      <circle cx="11" cy="53" r="1.8" fill="#B8862F"/><circle cx="53" cy="53" r="1.8" fill="#B8862F"/>
+    </symbol>
+  </defs>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand svg{width:40px;height:40px;flex:none}
+.nav{display:flex;align-items:center;gap:26px;font-size:15px;font-weight:500}
+.nav a{text-decoration:none;color:var(--steel)}
+.nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;font:600 15px var(--body);cursor:pointer;text-decoration:none;background:var(--ink);color:var(--paper);transition:transform .15s,background .15s}
+.btn:hover{background:var(--steel);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.ghost:hover{background:var(--paper-2)}
+.btn.sm{min-height:40px;padding:0 18px}
+@media (max-width:720px){.nav a.hide-s{display:none}.nav{gap:14px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Bill Vault home">
+      <svg aria-hidden="true"><use href="#vault-mark"/></svg>
+      Bill Vault
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="hide-s" href="#ledger">Your ledger</a>
+      <a class="hide-s" href="#how">How it works</a>
+      <a class="hide-s" href="#private">Privacy</a>
+      <a class="btn sm" href="#ledger">Open the vault</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+.hero{padding:64px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.eyebrow{font:500 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brass-text);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--brass)}
+.hero h1{font-size:clamp(44px,7vw,86px);font-weight:800;margin:20px 0 22px}
+.hero h1 em{font-style:normal;color:var(--brass-text)}
+.hero .lede{font-size:19px;max-width:30em;color:var(--steel)}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.proof{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:36px;font:400 14px var(--mono);color:var(--steel)}
+.proof span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brass);margin-right:9px}
+.door{position:relative;width:100%;max-width:470px;justify-self:center;filter:drop-shadow(0 28px 34px rgba(21,40,43,.22))}
+.door svg{display:block;width:100%;height:auto}
+.door .dial{transform-origin:200px 200px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.door-note{text-align:center;margin-top:18px;font:400 13px var(--mono);color:var(--steel)}
+@media (max-width:860px){.hero{padding-top:36px}.hero .wrap{grid-template-columns:1fr;gap:36px}.door{max-width:380px}}
+</style>
+<main id="top">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Personal bill organizer</p>
+      <h1>Every bill, <em>locked</em> in one place.</h1>
+      <p class="lede">Rent, power, broadband, cards and subscriptions sit in a single ledger, sorted by the day each one is due. See what is overdue before it costs you a late fee.</p>
+      <div class="cta">
+        <a class="btn" href="#ledger">Open your vault</a>
+        <a class="btn ghost" href="#how">See how it works</a>
+      </div>
+      <div class="proof">
+        <span>Sorted by due date</span>
+        <span>Overdue flagged in red</span>
+        <span>Stays on your device</span>
+      </div>
+    </div>
+    <div>
+      <div class="door" id="door">
+        <svg viewBox="0 0 400 400" role="img" aria-label="A steel vault door with a brass combination dial">
+          <rect x="14" y="14" width="372" height="372" rx="44" fill="#15282B"/>
+          <rect x="30" y="30" width="340" height="340" rx="32" fill="#1B3236" stroke="#2C4448" stroke-width="3"/>
+          <g fill="#B8862F" id="bolts"></g>
+          <rect x="2" y="96" width="26" height="62" rx="8" fill="#2C4448"/>
+          <rect x="2" y="242" width="26" height="62" rx="8" fill="#2C4448"/>
+          <circle cx="200" cy="200" r="132" fill="#223C40" stroke="#2C4448" stroke-width="4"/>
+          <circle cx="200" cy="200" r="118" fill="#1B3236" stroke="#B8862F" stroke-width="6"/>
+          <g class="dial" id="dial">
+            <circle cx="200" cy="200" r="100" fill="#243F43"/>
+            <g id="dial-ticks" stroke="#E9D3A2" stroke-linecap="round"></g>
+            <g id="dial-nums" fill="#E9D3A2" font-family="IBM Plex Mono,monospace" font-size="14" text-anchor="middle"></g>
+            <g stroke="#B8862F" stroke-width="12" stroke-linecap="round">
+              <line x1="200" y1="200" x2="200" y2="132"/>
+              <line x1="200" y1="200" x2="141" y2="234"/>
+              <line x1="200" y1="200" x2="259" y2="234"/>
+            </g>
+            <g fill="#B8862F"><circle cx="200" cy="124" r="11"/><circle cx="134" cy="238" r="11"/><circle cx="266" cy="238" r="11"/></g>
+          </g>
+          <circle cx="200" cy="200" r="30" fill="#B8862F"/>
+          <circle cx="200" cy="200" r="19" fill="#15282B"/>
+          <circle cx="200" cy="200" r="6" fill="#B8862F"/>
+          <path d="M200 52 l-12 -20 h24z" fill="#B8862F"/>
+        </svg>
+      </div>
+      <p class="door-note">Scroll, or tap the door, to turn the dial.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.ledger{padding:72px 0;background:var(--paper-2);border-block:1px solid var(--line)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;margin-bottom:32px}
+.sec-head h2{font-size:clamp(32px,4.6vw,54px);font-weight:800;max-width:14em}
+.sec-head p{max-width:26em;color:var(--steel)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.tile{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.tile .k{font:500 12px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--steel)}
+.tile .v{font:800 clamp(26px,3.6vw,38px)/1.1 var(--display);margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tile .s{font-size:14px;color:var(--steel);margin-top:4px}
+.tile.alert .v{color:var(--bad)}
+.board{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.toolbar h3{font-size:22px;font-weight:700}
+.chips{display:flex;gap:6px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font:500 14px var(--body);color:var(--steel);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.list{list-style:none;margin:0;padding:0}
+.bill{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.bill:first-child{border-top:0}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--steel);background:transparent;cursor:pointer;display:grid;place-items:center;padding:0;color:var(--paper)}
+.chk[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.chk svg{width:14px;height:14px;opacity:0}
+.chk[aria-pressed="true"] svg{opacity:1}
+.bill .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.bill.paid .nm{text-decoration:line-through;color:var(--steel)}
+.bill .meta{grid-column:2;font:400 13px var(--mono);color:var(--steel)}
+.bill .amt{grid-row:1;grid-column:3;font:500 16px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.pill{grid-row:2;grid-column:3;justify-self:end;font:500 12px var(--mono);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.overdue{background:#F6DCD6;color:var(--bad)}
+.pill.soon{background:#F5E4C6;color:var(--warn)}
+.pill.up{background:#E8E3D5;color:var(--steel)}
+.pill.paid{background:#D8EBE0;color:var(--ok)}
+.del{grid-row:1/3;grid-column:4;width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--steel);cursor:pointer;font-size:20px;line-height:1}
+.del:hover{background:var(--paper-2);color:var(--bad)}
+.empty{padding:28px 0;color:var(--steel);text-align:center}
+.tag{display:inline-block;margin-top:14px;font:400 12px var(--mono);color:var(--steel)}
+form.add{display:grid;gap:12px}
+form.add h3{font-size:22px;font-weight:700;margin-bottom:2px}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+input,select{height:46px;border:1.5px solid var(--line);border-radius:12px;background:#FFFDF9;padding:0 12px;font:400 16px var(--body);color:var(--ink);width:100%}
+input:focus,select:focus{border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{min-height:20px;font-size:14px;color:var(--bad)}
+.bars{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.bars h4{margin:0 0 12px;font:500 12px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--steel)}
+.bar{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.bar i{display:block;height:10px;border-radius:99px;background:var(--brass);min-width:4px}
+.bar span:last-child{font-family:var(--mono);font-size:13px}
+@media (max-width:900px){.board{grid-template-columns:1fr}.tiles{grid-template-columns:1fr}}
+@media (max-width:420px){.two{grid-template-columns:1fr}}
+</style>
+<section class="ledger" id="ledger">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Your ledger, due date first.</h2>
+      <p>This is the working vault. Add a bill, tick it off when paid, and the totals update. Everything is saved in this browser only.</p>
+    </div>
+    <div class="tiles" aria-live="polite">
+      <div class="tile"><div class="k">Left to pay</div><div class="v" id="t-left">0</div><div class="s" id="t-left-s"></div></div>
+      <div class="tile"><div class="k">Due in 7 days</div><div class="v" id="t-soon">0</div><div class="s" id="t-soon-s"></div></div>
+      <div class="tile" id="tile-over"><div class="k">Overdue</div><div class="v" id="t-over">0</div><div class="s" id="t-over-s"></div></div>
+    </div>
+    <div class="board">
+      <div class="panel">
+        <div class="toolbar">
+          <h3>Bills</h3>
+          <div class="chips" role="group" aria-label="Filter bills">
+            <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
+            <button class="chip" type="button" data-f="unpaid" aria-pressed="false">Unpaid</button>
+            <button class="chip" type="button" data-f="paid" aria-pressed="false">Paid</button>
+          </div>
+        </div>
+        <ul class="list" id="list"></ul>
+        <span class="tag">Sample bills shown first. Delete them or add your own.</span>
+      </div>
+      <div class="panel">
+        <form class="add" id="add" novalidate>
+          <h3>Add a bill</h3>
+          <label for="f-name">Bill name<input id="f-name" name="name" type="text" placeholder="Electricity" maxlength="40" autocomplete="off"></label>
+          <div class="two">
+            <label for="f-amt">Amount (₹)<input id="f-amt" name="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="1850"></label>
+            <label for="f-due">Due date<input id="f-due" name="due" type="date"></label>
+          </div>
+          <label for="f-cat">Category
+            <select id="f-cat" name="cat">
+              <option>Home</option><option>Groceries</option><option>Utilities</option><option>Cards and loans</option><option>Subscriptions</option><option>Other</option>
+            </select>
+          </label>
+          <div class="err" id="err" role="alert"></div>
+          <button class="btn" type="submit">Lock it in</button>
+        </form>
+        <div class="bars" id="bars"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.how{padding:88px 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{border-top:3px solid var(--ink);padding-top:18px}
+.steps .n{font:500 13px var(--mono);color:var(--brass-text);letter-spacing:.08em}
+.steps h3{font-size:28px;font-weight:700;margin:10px 0 10px}
+.steps p{color:var(--steel);max-width:22em}
+@media (max-width:820px){.steps{grid-template-columns:1fr}.how{padding:64px 0}}
+</style>
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="sec-head"><h2>Three turns of the dial.</h2></div>
+    <ol class="steps">
+      <li><span class="n">TURN 1</span><h3>Put it in</h3><p>Enter the name, amount and due date once. Pick a category so you can see where the money goes.</p></li>
+      <li><span class="n">TURN 2</span><h3>Watch the dates</h3><p>Bills line up by due date. Anything late turns red, and anything due within a week turns amber.</p></li>
+      <li><span class="n">TURN 3</span><h3>Lock it</h3><p>Tick a bill when you pay it. It drops out of your total and stays in the ledger as a record.</p></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.priv{padding:80px 0;background:var(--ink);color:var(--paper)}
+.priv .wrap{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.priv h2{font-size:clamp(32px,4.6vw,54px);font-weight:800}
+.priv h2 em{font-style:normal;color:#E2B65E}
+.priv p{color:#CFC8B8;max-width:30em}
+.facts{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.facts li{display:flex;gap:16px;align-items:baseline;padding:16px 0;border-top:1px solid #38545A}
+.facts li:last-child{border-bottom:1px solid #38545A}
+.facts b{font:500 13px var(--mono);color:#E2B65E;min-width:86px;letter-spacing:.06em}
+@media (max-width:820px){.priv .wrap{grid-template-columns:1fr;gap:28px}.priv{padding:60px 0}}
+</style>
+<section class="priv" id="private">
+  <div class="wrap">
+    <div>
+      <h2>Nobody holds the <em>combination</em> but you.</h2>
+      <p style="margin-top:18px">Bill Vault has no accounts and no sign-up. Your bills are written to this browser on this device, and nowhere else.</p>
+    </div>
+    <ul class="facts">
+      <li><b>NO ACCOUNT</b><span>Open the page and start adding bills.</span></li>
+      <li><b>ON DEVICE</b><span>Data is saved in your browser, not sent to a server.</span></li>
+      <li><b>YOUR CALL</b><span>Delete any bill with one tap, or clear your browser data to wipe the lot.</span></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<style>
+footer{padding:36px 0 48px}
+footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+footer .brand{font-size:18px}
+footer .brand svg{width:32px;height:32px}
+footer p{font:400 13px var(--mono);color:var(--steel)}
+</style>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#vault-mark"/></svg>Bill Vault</a>
+    <p>Keep every due date under lock.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function mk(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+
+  /* logo ticks */
+  var lg=document.querySelector('[data-ticks]');
+  if(lg){var p=lg.getAttribute('data-ticks').split(',').map(Number);
+    for(var i=0;i<p[4];i++){var a=i/p[4]*2*Math.PI;
+      mk('line',{x1:p[0]+Math.sin(a)*p[2],y1:p[1]-Math.cos(a)*p[2],x2:p[0]+Math.sin(a)*(p[2]+ (i%3===0?4:2.5)),y2:p[1]-Math.cos(a)*(p[2]+(i%3===0?4:2.5))},lg);}
+  }
+  /* big door */
+  var bolts=document.getElementById('bolts');
+  [[56,56],[344,56],[56,344],[344,344],[200,50],[200,350],[50,200],[350,200]].forEach(function(c){
+    if(c[0]===200&&c[1]===50)return;
+    mk('circle',{cx:c[0],cy:c[1],r:7},bolts);
+  });
+  var tk=document.getElementById('dial-ticks'),nm=document.getElementById('dial-nums');
+  for(var j=0;j<60;j++){var b=j/60*2*Math.PI,big=j%5===0,r1=big?84:90;
+    mk('line',{x1:200+Math.sin(b)*r1,y1:200-Math.cos(b)*r1,x2:200+Math.sin(b)*98,y2:200-Math.cos(b)*98,'stroke-width':big?3:1.5},tk);}
+  for(var n=0;n<12;n++){var q=n/12*2*Math.PI,t=mk('text',{x:200+Math.sin(q)*70,y:200-Math.cos(q)*70+5},nm);t.textContent=String(n*5);}
+
+  /* dial motion */
+  var dial=document.getElementById('dial'),door=document.getElementById('door'),extra=0,ticking=false;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function spin(){ticking=false;dial.style.transform='rotate('+(window.scrollY*0.25+extra)+'deg)';}
+  function req(){if(!ticking){ticking=true;requestAnimationFrame(spin);}}
+  if(!reduce)addEventListener('scroll',req,{passive:true});
+  door.addEventListener('click',function(){extra+=120;spin();});
+  window.turnDial=function(d){extra+=d;spin();};
+
+  /* ledger */
+  var KEY='billvault.v1',FILTER='all';
+  var money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2});
+  function iso(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd}
+  function plus(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return iso(d)}
+  function days(s){var a=new Date(s+'T12:00:00'),b=new Date();b.setHours(12,0,0,0);return Math.round((a-b)/864e5)}
+  function seed(){return [
+    {id:1,name:'Rent',amount:18000,due:plus(4),cat:'Home',paid:false},
+    {id:2,name:'Electricity',amount:1850,due:plus(2),cat:'Utilities',paid:false},
+    {id:3,name:'Broadband',amount:799,due:plus(-3),cat:'Utilities',paid:false},
+    {id:4,name:'Credit card',amount:6420,due:plus(9),cat:'Cards and loans',paid:false},
+    {id:5,name:'Streaming plan',amount:499,due:plus(15),cat:'Subscriptions',paid:false},
+    {id:6,name:'Water',amount:320,due:plus(-8),cat:'Utilities',paid:true},
+    {id:7,name:'Groceries',amount:4200,due:plus(1),cat:'Groceries',paid:false}
+  ]}
+  var bills;
+  try{var raw=localStorage.getItem(KEY);bills=raw?JSON.parse(raw):null}catch(e){bills=null}
+  if(!Array.isArray(bills))bills=seed();
+  try{if(!localStorage.getItem('billvault.g1')){if(!bills.some(function(b){return b.cat==='Groceries'}))bills.push({id:7,name:'Groceries',amount:4200,due:plus(1),cat:'Groceries',paid:false});localStorage.setItem('billvault.g1','1');localStorage.setItem(KEY,JSON.stringify(bills))}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(bills))}catch(e){}}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function status(b){if(b.paid)return {k:'paid',t:'Paid'};var d=days(b.due);
+    if(d<0)return {k:'overdue',t:Math.abs(d)+(Math.abs(d)===1?' day late':' days late')};
+    if(d===0)return {k:'soon',t:'Due today'};
+    if(d<=7)return {k:'soon',t:'In '+d+(d===1?' day':' days')};
+    return {k:'up',t:'In '+d+' days'}}
+  function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+
+  function render(){
+    var list=document.getElementById('list');
+    var rows=bills.slice().sort(function(a,b){return a.paid-b.paid||a.due.localeCompare(b.due)})
+      .filter(function(b){return FILTER==='all'||(FILTER==='paid'?b.paid:!b.paid)});
+    list.innerHTML=rows.length?rows.map(function(b){var s=status(b);
+      return '<li class="bill'+(b.paid?' paid':'')+'">'+
+        '<button class="chk" type="button" data-id="'+b.id+'" aria-pressed="'+b.paid+'" aria-label="Mark '+esc(b.name)+(b.paid?' unpaid':' paid')+'"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg></button>'+
+        '<div class="nm">'+esc(b.name)+'</div>'+
+        '<div class="amt">'+money.format(b.amount)+'</div>'+
+        '<button class="del" type="button" data-del="'+b.id+'" aria-label="Delete '+esc(b.name)+'">×</button>'+
+        '<div class="meta">'+fmtDate(b.due)+' · '+esc(b.cat)+'</div>'+
+        '<span class="pill '+s.k+'">'+s.t+'</span></li>'}).join(''):'<li class="empty">Nothing here yet. Add a bill to start.</li>';
+
+    var un=bills.filter(function(b){return !b.paid}),sum=function(a){return a.reduce(function(t,b){return t+b.amount},0)};
+    var soon=un.filter(function(b){var d=days(b.due);return d>=0&&d<=7}),over=un.filter(function(b){return days(b.due)<0});
+    document.getElementById('t-left').textContent=money.format(sum(un));
+    document.getElementById('t-left-s').textContent=un.length+(un.length===1?' bill':' bills')+' unpaid';
+    document.getElementById('t-soon').textContent=money.format(sum(soon));
+    document.getElementById('t-soon-s').textContent=soon.length+(soon.length===1?' bill':' bills')+' coming up';
+    document.getElementById('t-over').textContent=money.format(sum(over));
+    document.getElementById('t-over-s').textContent=over.length?over.length+(over.length===1?' bill needs':' bills need')+' paying now':'All clear';
+    document.getElementById('tile-over').className='tile'+(over.length?' alert':'');
+
+    var by={};un.forEach(function(b){by[b.cat]=(by[b.cat]||0)+b.amount});
+    var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]}),max=keys.length?by[keys[0]]:1;
+    document.getElementById('bars').innerHTML=keys.length?'<h4>Unpaid by category</h4>'+keys.map(function(k){
+      return '<div class="bar"><span>'+esc(k)+'</span><span><i style="width:'+Math.max(3,Math.round(by[k]/max*100))+'%"></i></span><span>'+money.format(by[k])+'</span></div>'}).join(''):'';
+  }
+
+  document.querySelector('.chips').addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;FILTER=c.dataset.f;
+    document.querySelectorAll('.chip').forEach(function(x){x.setAttribute('aria-pressed',x===c)});render()});
+  document.getElementById('list').addEventListener('click',function(e){
+    var c=e.target.closest('.chk'),d=e.target.closest('.del');
+    if(c){var b=bills.find(function(x){return x.id==c.dataset.id});if(b){b.paid=!b.paid;save();render();window.turnDial(b.paid?30:-30)}}
+    if(d){bills=bills.filter(function(x){return x.id!=d.dataset.del});save();render()}});
+  document.getElementById('add').addEventListener('submit',function(e){
+    e.preventDefault();
+    var n=document.getElementById('f-name'),a=document.getElementById('f-amt'),d=document.getElementById('f-due'),c=document.getElementById('f-cat'),er=document.getElementById('err');
+    var name=n.value.trim(),amt=parseFloat(a.value);
+    if(!name){er.textContent='Enter a bill name.';n.focus();return}
+    if(!(amt>0)){er.textContent='Enter an amount above zero.';a.focus();return}
+    if(!d.value){er.textContent='Pick a due date.';d.focus();return}
+    er.textContent='';
+    bills.push({id:Date.now(),name:name,amount:amt,due:d.value,cat:c.value,paid:false});
+    save();render();window.turnDial(60);
+    n.value='';a.value='';d.value='';n.focus();
+  });
+  document.getElementById('f-due').value=plus(7);
+  render();spin();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
